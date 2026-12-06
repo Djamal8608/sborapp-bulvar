@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:sborapps/core/services/api_service.dart';
 import 'package:sborapps/core/order_state_provider.dart';
 import 'package:sborapps/ui/screens/scanner_screen.dart';
+import 'package:sborapps/ui/screens/weight_dialog.dart';
 
 class OrderDetailScreen extends StatefulWidget {
   final int orderId;
@@ -1506,67 +1507,12 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
   }
 
   Future<void> _askWeight(OrderItem item) async {
-    final controller = TextEditingController(
-      text: item.quantityText(item.pickedQuantity).replaceAll(' кг', ''),
-    );
-    String? error;
-
     final result = await showDialog<double>(
       context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setLocal) {
-          void submit() {
-            final value = double.tryParse(controller.text.trim().replaceAll(',', '.'));
-            if (value == null || value <= 0) {
-              setLocal(() => error = 'Введите вес, например 0,46');
-              return;
-            }
-            if (value - item.quantity > 0.0005) {
-              setLocal(() => error = 'Не больше заказанного: ${item.quantityText(item.quantity)}');
-              return;
-            }
-            Navigator.pop(ctx, value);
-          }
-
-          return AlertDialog(
-            title: Text(item.productName),
-            content: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Заказано ${item.quantityText(item.quantity)}. '
-                    'Если на весах больше — оставьте заказанный вес.'),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: controller,
-                  autofocus: true,
-                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                  decoration: InputDecoration(
-                    labelText: 'Фактический вес',
-                    suffixText: 'кг',
-                    errorText: error,
-                    border: const OutlineInputBorder(),
-                  ),
-                  onSubmitted: (_) => submit(),
-                ),
-              ],
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(ctx),
-                child: const Text('Отмена'),
-              ),
-              ElevatedButton(
-                onPressed: submit,
-                child: const Text('Сохранить'),
-              ),
-            ],
-          );
-        },
-      ),
+      builder: (_) => WeightDialog(item: item),
     );
 
-    controller.dispose();
+    if (!mounted) return;
     if (result != null) {
       await _setQuantity(item, result);
     }
